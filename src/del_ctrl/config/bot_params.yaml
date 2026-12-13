@@ -1,0 +1,18 @@
+nav_service_node:
+  ros__parameters:
+    zone_L: [0.0, 0.0]
+    zone_A: [2.5, 2.0]
+    zone_B: [2.5, -2.0]
+    zone_C: [-2.5, 2.0]
+    zone_D: [-2.5, -2.0]
+    linear_speed: 0.4
+    angular_speed: 0.8
+    goal_tolerance: 0.15
+    obstacle_stop_dist: 0.35
+
+cargo_action_node:
+  ros__parameters:
+    max_load_weight: 100.0
+    min_random_weight: 20.0
+    max_random_weight: 140.0
+   

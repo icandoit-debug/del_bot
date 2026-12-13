@@ -1,0 +1,232 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="del_bot">
+
+<!-- Load parameters from urdf_params.yaml -->
+<xacro:property name="yaml_file" value="$(find del_sim)/config/urdf_params.yaml"/>
+<xacro:property name="cfg" value="${xacro.load_yaml(yaml_file)}"/>
+
+<xacro:property name="chassis_l" value="${cfg['chassis']['length']}"/>
+<xacro:property name="chassis_w" value="${cfg['chassis']['width']}"/>
+<xacro:property name="chassis_h" value="${cfg['chassis']['height']}"/>
+<xacro:property name="chassis_m" value="${cfg['chassis']['mass']}"/>
+
+<xacro:property name="wheel_r"   value="${cfg['wheel']['radius']}"/>
+<xacro:property name="wheel_w"   value="${cfg['wheel']['width']}"/>
+<xacro:property name="wheel_m"   value="${cfg['wheel']['mass']}"/>
+<xacro:property name="wheel_x"   value="${cfg['wheel']['x_offset']}"/>
+<xacro:property name="wheel_y"   value="${cfg['wheel']['y_offset']}"/>
+<xacro:property name="wheel_z"   value="${cfg['wheel']['z_offset']}"/>
+
+<xacro:property name="tray_x"    value="${cfg['loadcell']['size_x']}"/>
+<xacro:property name="tray_y"    value="${cfg['loadcell']['size_y']}"/>
+<xacro:property name="tray_h"    value="${cfg['loadcell']['height']}"/>
+<xacro:property name="tray_m"    value="${cfg['loadcell']['mass']}"/>
+<xacro:property name="tray_z"    value="${cfg['loadcell']['z_offset']}"/>
+
+<link name="base_link">
+<visual>
+	<geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
+</visual>
+<collision>
+	<geometry><box size="${chassis_l} ${chassis_w} ${chassis_h}"/></geometry>
+</collision>
+<inertial>
+	<mass value="${chassis_m}"/>
+	<inertia ixx="0.076" ixy="0" ixz="0"
+	 	iyy="0.133" iyz="0"
+		izz="0.171"/>
+</inertial>
+</link>
+<xacro:macro name="wheel" params="prefix x_reflect y_reflect">
+  <link name="${prefix}_wheel_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+    </collision>
+<inertial>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <mass value="${wheel_m}"/>
+      <inertia ixx="0.000517" ixy="0.0" ixz="0.0"
+               iyy="0.0009"   iyz="0.0"
+               izz="0.000517"/>
+    </inertial>
+</link>
+
+<joint name="${prefix}_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="${prefix}_wheel_link"/>
+    <origin xyz="${x_reflect * wheel_x} ${y_reflect * wheel_y} ${wheel_z}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+</xacro:macro>
+
+<xacro:wheel prefix="front_left"  x_reflect="1"  y_reflect="1"/>
+<xacro:wheel prefix="front_right" x_reflect="1"  y_reflect="-1"/>
+<xacro:wheel prefix="rear_left"   x_reflect="-1" y_reflect="1"/>
+<xacro:wheel prefix="rear_right"  x_reflect="-1" y_reflect="-1"/>
+
+<link name="lidar_link">
+  <visual>
+    <geometry><cylinder radius="0.04" length="0.04"/></geometry>
+  </visual>
+  <collision>
+    <geometry><cylinder radius="0.04" length="0.04"/></geometry>
+  </collision>
+  <inertial>
+    <mass value="0.05"/>
+    <inertia ixx="0.0001" ixy="0.0" ixz="0.0"
+             iyy="0.0001" iyz="0.0"
+             izz="0.0001"/>
+  </inertial>
+</link>
+
+<joint name="lidar_joint" type="fixed">
+  <parent link="base_link"/>
+  <child link="lidar_link"/>
+  <origin xyz="0.1 0 0.095" rpy="0 0 0"/>
+</joint>
+
+<gazebo reference="lidar_link">
+  <sensor name="lidar" type="ray">
+    <update_rate>10</update_rate>
+    <ray>
+      <scan>
+        <horizontal>
+          <samples>360</samples>
+          <min_angle>-3.14159</min_angle>
+          <max_angle>3.14159</max_angle>
+        </horizontal>
+      </scan>
+      <range><min>0.12</min><max>8.0</max></range>
+    </ray>
+    <plugin name="lidar_controller" filename="libgazebo_ros_ray_sensor.so">
+      <ros><remapping>~/out:=scan</remapping></ros>
+      <output_type>sensor_msgs/LaserScan</output_type>
+      <frame_name>lidar_link</frame_name>
+    </plugin>
+  </sensor>
+</gazebo>
+
+<xacro:macro name="ultrasonic" params="prefix y_reflect">
+  <link name="uv_${prefix}_link">
+    <visual>
+      <geometry><box size="0.02 0.04 0.02"/></geometry>
+    </visual>
+    <collision>
+      <geometry><box size="0.02 0.04 0.02"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.02"/>
+      <inertia ixx="0.00001" ixy="0.0" ixz="0.0"
+               iyy="0.00001" iyz="0.0"
+               izz="0.00001"/>
+    </inertial>
+  </link>
+
+  <joint name="uv_${prefix}_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="uv_${prefix}_link"/>
+    <origin xyz="0.25 ${y_reflect * 0.12} 0.0" rpy="0 0 ${y_reflect * 0.25}"/>
+  </joint>
+
+  <gazebo reference="uv_${prefix}_link">
+    <sensor name="uv_${prefix}" type="ray">
+      <update_rate>10</update_rate>
+      <ray>
+        <scan>
+          <horizontal><samples>5</samples><min_angle>-0.15</min_angle><max_angle>0.15</max_angle></horizontal>
+          <vertical><samples>5</samples><min_angle>-0.15</min_angle><max_angle>0.15</max_angle></vertical>
+        </scan>
+        <range><min>0.02</min><max>2.0</max></range>
+      </ray>
+      <plugin name="uv_${prefix}_controller" filename="libgazebo_ros_ray_sensor.so">
+        <ros><remapping>~/out:=uv_${prefix}</remapping></ros>
+        <output_type>sensor_msgs/Range</output_type>
+        <radiation_type>ultrasound</radiation_type>
+        <frame_name>uv_${prefix}_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+</xacro:macro>
+
+<xacro:ultrasonic prefix="left"  y_reflect="1"/>
+<xacro:ultrasonic prefix="right" y_reflect="-1"/>
+<!-- Cargo Tray / Load Cell Link -->
+<link name="loadcell_link">
+  <visual>
+    <geometry><box size="${tray_x} ${tray_y} ${tray_h}"/></geometry>
+  </visual>
+  <collision>
+    <geometry><box size="${tray_x} ${tray_y} ${tray_h}"/></geometry>
+  </collision>
+  <inertial>
+    <mass value="${tray_m}"/>
+    <inertia ixx="0.0015" ixy="0.0" ixz="0.0"
+             iyy="0.0015" iyz="0.0"
+             izz="0.003"/>
+  </inertial>
+</link>
+
+<!-- Fixed joint connecting tray to top of base_link -->
+<joint name="loadcell_joint" type="fixed">
+  <parent link="base_link"/>
+  <child link="loadcell_link"/>
+  <origin xyz="0.0 0.0 ${tray_z}" rpy="0 0 0"/>
+</joint>
+
+<!-- High friction on loadcell tray so cargo_box does not slip off -->
+<gazebo reference="loadcell_link">
+  <mu1>100.0</mu1>
+  <mu2>100.0</mu2>
+  <kp>1000000.0</kp>
+  <kd>100.0</kd>
+  <material>Gazebo/DarkGrey</material>
+</gazebo>
+
+<!-- Gazebo Classic Force-Torque (Load Cell) Plugin -->
+<gazebo reference="loadcell_joint">
+  <provideFeedback>true</provideFeedback>
+  <preserveFixedJoint>true</preserveFixedJoint>
+</gazebo>
+
+<gazebo>
+  <plugin name="loadcell_sensor" filename="libgazebo_ros_ft_sensor.so">
+    <ros>
+      <remapping>~/out:=loadcell/wrench</remapping>
+    </ros>
+    <joint_name>loadcell_joint</joint_name>
+    <update_rate>10</update_rate>
+  </plugin>
+</gazebo>
+
+<gazebo>
+  <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
+    <num_wheel_pairs>2</num_wheel_pairs>
+
+    <!-- Front wheel pair -->
+    <left_joint>front_left_wheel_joint</left_joint>
+    <right_joint>front_right_wheel_joint</right_joint>
+
+    <!-- Rear wheel pair -->
+    <left_joint>rear_left_wheel_joint</left_joint>
+    <right_joint>rear_right_wheel_joint</right_joint>
+
+    <!-- Kinematics computed automatically from urdf_params.yaml -->
+    <wheel_separation>${wheel_y * 2.0}</wheel_separation>
+    <wheel_diameter>${wheel_r * 2.0}</wheel_diameter>
+
+    <max_wheel_torque>20</max_wheel_torque>
+    <max_wheel_acceleration>1.0</max_wheel_acceleration>
+
+    <publish_odom>true</publish_odom>
+    <publish_odom_tf>true</publish_odom_tf>
+    <publish_wheel_tf>true</publish_wheel_tf>
+    <odometry_frame>odom</odometry_frame>
+    <robot_base_frame>base_link</robot_base_frame>
+  </plugin>
+</gazebo>
+</robot>

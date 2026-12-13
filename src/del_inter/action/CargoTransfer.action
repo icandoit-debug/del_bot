@@ -1,0 +1,8 @@
+string operation      # "LOAD" or "UNLOAD"
+float32 weight        # Spawned package weight in kg (ignored or 0.0 during UNLOAD)
+---
+bool completed
+string status_message # e.g., "CANCELED: Weight 124.5 kg exceeds 100 kg limit"
+---
+float32 progress_percentage
+float32 current_weight

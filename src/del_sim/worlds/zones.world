@@ -1,0 +1,65 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="default">
+    <include><uri>model://ground_plane</uri></include>
+    <include><uri>model://sun</uri></include>
+
+    <!-- Load Zone L at (0, 0) - Green -->
+    <model name="zone_L">
+      <static>true</static>
+      <pose>0.0 0.0 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.01</size></box></geometry>
+          <material><ambient>0 1 0 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+      
+	<model name="zone_A">
+	 <static>true</static>
+	 <pose>2.5 2.0 0.005 0 0 0</pose>
+	<link name="link">
+		<visual name="visual">
+	<geometry><box><size>0.7 0.7 0.01</size></box></geometry>
+	<material><ambient>0 0 1 1</ambient></material>
+	</visual>
+	</link>
+	</model>
+         
+<model name="zone_B">
+      <static>true</static>
+      <pose>2.5 -2.0 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.01</size></box></geometry>
+          <material><ambient>1 0 0 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+         
+<model name="zone_C">
+      <static>true</static>
+      <pose>-2.5 2.0 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.01</size></box></geometry>
+          <material><ambient>1 1 0 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+<model name="zone_D">
+      <static>true</static>
+      <pose>-2.5 -2.0 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.01</size></box></geometry>
+          <material><ambient>0 1 1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
